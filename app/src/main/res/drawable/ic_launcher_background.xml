@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="@color/katami_background"
+        android:pathData="M0,0H108V108H0Z" />
+    <path
+        android:strokeColor="@color/katami_launcher_panel"
+        android:strokeWidth="1.5"
+        android:pathData="M111,24A33,33 0,1 0,66 64M115,18A44,44 0,1 0,62 76M119,13A54,54 0,1 0,55 87" />
+</vector>

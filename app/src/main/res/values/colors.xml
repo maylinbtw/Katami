@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="katami_background">#081226</color>
+    <color name="katami_launcher_panel">#1E3A68</color>
+    <color name="katami_launcher_ink">#ADD3F5</color>
+</resources>
