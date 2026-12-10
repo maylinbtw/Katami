@@ -46,4 +46,24 @@
     <string name="photo_error">Could not add the photo. Try a different image.</string>
     <string name="camera_error">The camera could not be opened.</string>
     <string name="save_error">Could not save the item. Try again.</string>
+    <string name="item_logs">records</string>
+    <string name="logs_empty">No records yet</string>
+    <string name="add_log">Add a record</string>
+    <string name="new_log_title">new record</string>
+    <string name="log_text">Story</string>
+    <string name="save_log">Save record</string>
+    <string name="record_voice">Record voice</string>
+    <string name="rerecord_voice">Record again</string>
+    <string name="stop_recording">Stop recording</string>
+    <string name="recording_time">Recording · %1$s</string>
+    <string name="play_voice">Play voice</string>
+    <string name="stop_voice">Stop playback</string>
+    <string name="remove_voice_draft">Remove audio</string>
+    <string name="log_read_error">Could not load records.</string>
+    <string name="microphone_denied">Allow microphone access in Settings to record your voice.</string>
+    <string name="voice_record_error">Could not record audio. Try again.</string>
+    <string name="voice_draft_missing">The draft audio is no longer available. Record it again or save the text.</string>
+    <string name="voice_play_error">Could not play this recording.</string>
+    <string name="log_empty_error">Write a story or record your voice.</string>
+    <string name="log_save_error">Could not save the record. Try again.</string>
 </resources>

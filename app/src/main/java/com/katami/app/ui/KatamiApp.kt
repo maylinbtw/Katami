@@ -18,6 +18,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -38,10 +40,13 @@ import com.katami.app.ui.components.ArchiveNavigation
 import com.katami.app.ui.components.BootScreen
 import com.katami.app.ui.components.Scanlines
 import com.katami.app.ui.components.TerminalBackdrop
+import com.katami.app.ui.logs.LogEditorScreen
+import com.katami.app.ui.logs.LogEditorViewModel
 
 private const val Catalog = "catalog"
 private const val Detail = "item/{id}"
 private const val Editor = "editor/{id}"
+private const val LogEditor = "item/{id}/log/new"
 private const val Id = "id"
 
 @Composable
@@ -80,13 +85,47 @@ fun KatamiApp(container: AppContainer) {
                 }
                 composable(Detail, arguments = listOf(navArgument(Id) { type = NavType.LongType })) { entry ->
                     val id = checkNotNull(entry.arguments).getLong(Id)
-                    val model = viewModel<NodeDetailViewModel> { NodeDetailViewModel(container.nodes, id) }
+                    val model = viewModel<NodeDetailViewModel> {
+                        NodeDetailViewModel(
+                            container.nodes, container.logs, container.voices, container.createVoicePlayer(), id
+                        )
+                    }
                     val state by model.state.collectAsStateWithLifecycle()
+                    val records by model.records.collectAsStateWithLifecycle()
+                    val playback by model.playback.collectAsStateWithLifecycle()
+                    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { model.stopPlayback() }
                     NodeDetailScreen(
                         id = id,
                         state = state,
+                        records = records,
+                        playback = playback,
                         onBack = { navController.popBackStack() },
-                        onEdit = { navController.navigate("editor/$id") { launchSingleTop = true } }
+                        onEdit = { navController.navigate("editor/$id") { launchSingleTop = true } },
+                        onAddLog = { navController.navigate("item/$id/log/new") { launchSingleTop = true } },
+                        onPlayback = model::togglePlayback
+                    )
+                }
+                composable(LogEditor, arguments = listOf(navArgument(Id) { type = NavType.LongType })) { entry ->
+                    val id = checkNotNull(entry.arguments).getLong(Id)
+                    val model = viewModel<LogEditorViewModel> {
+                        LogEditorViewModel(
+                            container.logs,
+                            container.voices,
+                            container.createVoiceRecorder(),
+                            container.createVoicePlayer(),
+                            createSavedStateHandle(),
+                            id
+                        )
+                    }
+                    val state by model.state.collectAsStateWithLifecycle()
+                    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { model.onHidden() }
+                    LaunchedEffect(state.saved) {
+                        if (state.saved) navController.popBackStack()
+                    }
+                    LogEditorScreen(
+                        state = state,
+                        model = model,
+                        onBack = { navController.popBackStack() }
                     )
                 }
                 composable(Editor, arguments = listOf(navArgument(Id) { type = NavType.LongType })) { entry ->

@@ -46,4 +46,24 @@
     <string name="photo_error">Не удалось добавить фото. Попробуйте выбрать другой снимок.</string>
     <string name="camera_error">Не удалось открыть камеру.</string>
     <string name="save_error">Не удалось сохранить предмет. Попробуйте ещё раз.</string>
+    <string name="item_logs">записи</string>
+    <string name="logs_empty">Записей пока нет</string>
+    <string name="add_log">Добавить запись</string>
+    <string name="new_log_title">новая запись</string>
+    <string name="log_text">История</string>
+    <string name="save_log">Сохранить запись</string>
+    <string name="record_voice">Записать голос</string>
+    <string name="rerecord_voice">Записать заново</string>
+    <string name="stop_recording">Остановить запись</string>
+    <string name="recording_time">Идёт запись · %1$s</string>
+    <string name="play_voice">Воспроизвести голос</string>
+    <string name="stop_voice">Остановить воспроизведение</string>
+    <string name="remove_voice_draft">Убрать голос</string>
+    <string name="log_read_error">Не удалось загрузить записи.</string>
+    <string name="microphone_denied">Разрешите доступ к микрофону в настройках приложения Katami.</string>
+    <string name="voice_record_error">Не удалось записать голос. Попробуйте ещё раз.</string>
+    <string name="voice_draft_missing">Черновик аудио недоступен. Запишите голос заново или сохраните текст.</string>
+    <string name="voice_play_error">Не удалось воспроизвести запись.</string>
+    <string name="log_empty_error">Напишите историю или запишите голос.</string>
+    <string name="log_save_error">Не удалось сохранить запись. Попробуйте ещё раз.</string>
 </resources>

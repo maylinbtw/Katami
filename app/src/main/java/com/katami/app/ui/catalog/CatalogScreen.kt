@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -28,11 +29,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.katami.app.R
+import com.katami.app.data.local.entity.Log
 import com.katami.app.data.local.entity.Node
 import com.katami.app.ui.components.ActionGlyph
 import com.katami.app.ui.components.ItemPhoto
 import com.katami.app.ui.components.TerminalAction
 import com.katami.app.ui.components.TerminalWindow
+import com.katami.app.ui.logs.LogCard
 
 @Composable
 fun CatalogScreen(state: LoadState<List<Node>>, onAdd: () -> Unit, onOpen: (Long) -> Unit) {
@@ -157,28 +160,74 @@ private fun CatalogItem(node: Node, onOpen: () -> Unit) {
 }
 
 @Composable
-fun NodeDetailScreen(id: Long, state: LoadState<Node?>, onBack: () -> Unit, onEdit: () -> Unit) {
+fun NodeDetailScreen(
+    id: Long,
+    state: LoadState<Node?>,
+    records: LoadState<List<Log>>,
+    playback: LogPlaybackState,
+    onBack: () -> Unit,
+    onEdit: () -> Unit,
+    onAddLog: () -> Unit,
+    onPlayback: (Log) -> Unit
+) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        Column(
-            Modifier.widthIn(max = 600.dp).fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
+        LazyColumn(
+            Modifier.widthIn(max = 600.dp).fillMaxSize(),
+            contentPadding = PaddingValues(20.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                ScreenHeading(stringResource(R.string.item_number, id), modifier = Modifier.weight(1f))
-                if (state is LoadState.Data && state.value != null) {
-                    TerminalAction(stringResource(R.string.edit_item), onEdit, Modifier.widthIn(max = 110.dp))
+            item {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    ScreenHeading(stringResource(R.string.item_number, id), modifier = Modifier.weight(1f))
+                    if (state is LoadState.Data && state.value != null) {
+                        TerminalAction(stringResource(R.string.edit_item), onEdit, Modifier.widthIn(max = 110.dp))
+                    }
                 }
             }
             when (state) {
-                LoadState.Loading -> StatusText(R.string.loading)
-                LoadState.Failed -> StatusText(R.string.catalog_error)
+                LoadState.Loading -> item { StatusText(R.string.loading) }
+                LoadState.Failed -> item { StatusText(R.string.catalog_error) }
                 is LoadState.Data -> {
                     val node = state.value
-                    if (node == null) StatusText(R.string.item_missing)
-                    else NodeContents(node)
+                    if (node == null) {
+                        item { StatusText(R.string.item_missing) }
+                    } else {
+                        item {
+                            Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                                NodeContents(node)
+                            }
+                        }
+                        item {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                ScreenHeading(stringResource(R.string.item_logs))
+                                TerminalAction(
+                                    stringResource(R.string.add_log),
+                                    onAddLog,
+                                    Modifier.fillMaxWidth(),
+                                    primary = true,
+                                    glyph = ActionGlyph.ADD
+                                )
+                            }
+                        }
+                        when (records) {
+                            LoadState.Loading -> item { StatusText(R.string.loading) }
+                            LoadState.Failed -> item { StatusText(R.string.log_read_error) }
+                            is LoadState.Data -> {
+                                if (records.value.isEmpty()) item { StatusText(R.string.logs_empty) }
+                                items(records.value, key = { it.id }) { log ->
+                                    LogCard(
+                                        log = log,
+                                        playing = playback.activeId == log.id,
+                                        playbackFailed = playback.failedId == log.id,
+                                        onPlayback = { onPlayback(log) }
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
             }
-            TerminalAction(stringResource(R.string.back_to_catalog), onBack, Modifier.fillMaxWidth())
+            item { TerminalAction(stringResource(R.string.back_to_catalog), onBack, Modifier.fillMaxWidth()) }
         }
     }
 }
