@@ -6,6 +6,14 @@
     <string name="boot_kanji">形見</string>
     <string name="nav_catalog">Catalog</string>
     <string name="nav_timeline">Timeline</string>
+    <string name="timeline_title">timeline</string>
+    <string name="timeline_decade">%1$ds</string>
+    <string name="timeline_item_count">%1$d</string>
+    <string name="timeline_undated">Unknown year</string>
+    <string name="timeline_empty">The timeline is empty. Add an item in the catalog.</string>
+    <string name="timeline_choose_period">Choose a period to see its items.</string>
+    <string name="timeline_read_error">Could not load the timeline.</string>
+    <string name="back_to_timeline">Back to timeline</string>
     <string name="nav_family">Family</string>
     <string name="nav_search">Search</string>
     <string name="tab_number">%1$02d</string>

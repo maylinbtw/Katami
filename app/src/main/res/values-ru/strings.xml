@@ -6,6 +6,14 @@
     <string name="boot_kanji">形見</string>
     <string name="nav_catalog">Каталог</string>
     <string name="nav_timeline">Хронология</string>
+    <string name="timeline_title">хронология</string>
+    <string name="timeline_decade">%1$d-е</string>
+    <string name="timeline_item_count">%1$d</string>
+    <string name="timeline_undated">Год неизвестен</string>
+    <string name="timeline_empty">Хронология пуста. Добавьте предмет в каталоге.</string>
+    <string name="timeline_choose_period">Выберите период, чтобы увидеть предметы.</string>
+    <string name="timeline_read_error">Не удалось загрузить хронологию.</string>
+    <string name="back_to_timeline">К хронологии</string>
     <string name="nav_family">Семья</string>
     <string name="nav_search">Поиск</string>
     <string name="tab_number">%1$02d</string>

@@ -1,5 +1,6 @@
 package com.katami.app.ui.components
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -18,6 +19,8 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,9 +38,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.hideFromAccessibility
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -150,50 +151,78 @@ fun TerminalWindow(
 ) {
     var expanded by rememberSaveable { mutableStateOf(true) }
     val colors = MaterialTheme.colorScheme
-    val toggle = stringResource(if (expanded) R.string.window_collapse else R.string.window_expand)
     Column(modifier.border(1.dp, colors.outline).background(colors.surface.copy(alpha = 0.86f))) {
-        Row(
-            Modifier.fillMaxWidth()
-                .background(colors.primaryContainer)
-                .clickable(role = Role.Button, onClickLabel = toggle) { expanded = !expanded }
-                .heightIn(min = 48.dp)
-                .padding(horizontal = 12.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(Modifier.size(6.dp).background(colors.primary))
-            Text(title, Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = colors.onSurface)
-            Canvas(Modifier.size(13.dp)) {
-                drawLine(colors.primary, Offset(0f, center.y), Offset(size.width, center.y), 1.dp.toPx())
-                if (!expanded) {
-                    drawLine(colors.primary, Offset(center.x, 0f), Offset(center.x, size.height), 1.dp.toPx())
-                }
-            }
-        }
+        TerminalWindowHeader(title, expanded, onToggle = { expanded = !expanded })
         if (expanded) content() else collapsedContent?.invoke()
     }
 }
 
 @Composable
-fun ArchiveNavigation() {
+internal fun TerminalWindowHeader(
+    title: String,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier,
+    count: Int? = null
+) {
     val colors = MaterialTheme.colorScheme
-    val labels = listOf(R.string.nav_catalog, R.string.nav_timeline, R.string.nav_family, R.string.nav_search)
+    val toggle = stringResource(if (expanded) R.string.window_collapse else R.string.window_expand)
+    Row(
+        modifier.fillMaxWidth()
+            .background(colors.primaryContainer)
+            .clickable(role = Role.Button, onClickLabel = toggle, onClick = onToggle)
+            .heightIn(min = 48.dp)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(Modifier.size(6.dp).background(colors.primary))
+        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = colors.onSurface)
+        if (count != null) {
+            Text(
+                stringResource(R.string.timeline_item_count, count),
+                style = MaterialTheme.typography.labelMedium,
+                color = colors.onSurfaceVariant
+            )
+        }
+        Canvas(Modifier.size(13.dp)) {
+            drawLine(colors.primary, Offset(0f, center.y), Offset(size.width, center.y), 1.dp.toPx())
+            if (!expanded) {
+                drawLine(colors.primary, Offset(center.x, 0f), Offset(center.x, size.height), 1.dp.toPx())
+            }
+        }
+    }
+}
+
+internal enum class ArchiveTab(@StringRes val title: Int, val route: String, val enabled: Boolean = true) {
+    CATALOG(R.string.nav_catalog, "catalog"),
+    TIMELINE(R.string.nav_timeline, "timeline"),
+    FAMILY(R.string.nav_family, "family", enabled = false),
+    SEARCH(R.string.nav_search, "search", enabled = false)
+}
+
+@Composable
+internal fun ArchiveNavigation(selectedTab: ArchiveTab, onSelect: (ArchiveTab) -> Unit) {
+    val colors = MaterialTheme.colorScheme
     Row(
         Modifier.fillMaxWidth().background(colors.background)
             .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
+            .selectableGroup()
             .padding(horizontal = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        labels.forEachIndexed { index, label ->
-            val active = index == 0
-            val tint = if (active) colors.primary else colors.onSurfaceVariant.copy(alpha = 0.6f)
+        ArchiveTab.entries.forEachIndexed { index, tab ->
+            val active = tab == selectedTab
+            val tint = when {
+                active -> colors.primary
+                tab.enabled -> colors.onSurfaceVariant
+                else -> colors.onSurfaceVariant.copy(alpha = 0.6f)
+            }
             Column(
                 Modifier.weight(1f)
                     .background(if (active) colors.surface else colors.background)
-                    .semantics(mergeDescendants = true) {
-                        selected = active
-                        if (!active) disabled()
-                    }
+                    .selectable(selected = active, enabled = tab.enabled, role = Role.Tab) { onSelect(tab) }
+                    .heightIn(min = 48.dp)
                     .padding(vertical = 9.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
@@ -204,7 +233,7 @@ fun ArchiveNavigation() {
                     modifier = Modifier.semantics { hideFromAccessibility() }
                 )
                 Text(
-                    stringResource(label),
+                    stringResource(tab.title),
                     color = tint,
                     style = MaterialTheme.typography.labelSmall,
                     textAlign = TextAlign.Center

@@ -69,5 +69,5 @@ class NodeDetailViewModel(
     override fun onCleared() = stopPlayback()
 }
 
-private fun <T> Flow<T>.asLoadState(): Flow<LoadState<T>> =
+internal fun <T> Flow<T>.asLoadState(): Flow<LoadState<T>> =
     map<T, LoadState<T>> { LoadState.Data(it) }.catch { emit(LoadState.Failed) }

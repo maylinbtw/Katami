@@ -2,7 +2,6 @@ package com.katami.app.ui.catalog
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,7 +11,6 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -26,13 +24,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.katami.app.R
 import com.katami.app.data.local.entity.Log
 import com.katami.app.data.local.entity.Node
 import com.katami.app.ui.components.ActionGlyph
 import com.katami.app.ui.components.ItemPhoto
+import com.katami.app.ui.components.NodeListItem
 import com.katami.app.ui.components.TerminalAction
 import com.katami.app.ui.components.TerminalWindow
 import com.katami.app.ui.logs.LogCard
@@ -112,7 +110,7 @@ private fun PopulatedCatalog(nodes: List<Node>, onAdd: () -> Unit, onOpen: (Long
             ) {
                 LazyColumn {
                     items(nodes, key = { it.id }) { node ->
-                        CatalogItem(node, onOpen = { onOpen(node.id) })
+                        NodeListItem(node, onOpen = { onOpen(node.id) })
                         HorizontalDivider(color = MaterialTheme.colorScheme.outline)
                     }
                 }
@@ -123,48 +121,12 @@ private fun PopulatedCatalog(nodes: List<Node>, onAdd: () -> Unit, onOpen: (Long
 }
 
 @Composable
-private fun CatalogItem(node: Node, onOpen: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    Row(
-        Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(10.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        ItemPhoto(node.photoUri, Modifier.size(58.dp), thumbnail = true)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                node.title,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.bodyLarge,
-                color = colors.onSurface
-            )
-            node.year?.let {
-                Text(
-                    stringResource(R.string.item_year_value, it),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = colors.primary
-                )
-            }
-            if (node.origin.isNotBlank()) {
-                Text(
-                    node.origin,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.onSurfaceVariant
-                )
-            }
-        }
-    }
-}
-
-@Composable
 fun NodeDetailScreen(
     id: Long,
     state: LoadState<Node?>,
     records: LoadState<List<Log>>,
     playback: LogPlaybackState,
+    backToTimeline: Boolean,
     onBack: () -> Unit,
     onEdit: () -> Unit,
     onAddLog: () -> Unit,
@@ -227,7 +189,13 @@ fun NodeDetailScreen(
                     }
                 }
             }
-            item { TerminalAction(stringResource(R.string.back_to_catalog), onBack, Modifier.fillMaxWidth()) }
+            item {
+                TerminalAction(
+                    stringResource(if (backToTimeline) R.string.back_to_timeline else R.string.back_to_catalog),
+                    onBack,
+                    Modifier.fillMaxWidth()
+                )
+            }
         }
     }
 }

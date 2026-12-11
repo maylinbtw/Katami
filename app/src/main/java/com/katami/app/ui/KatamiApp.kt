@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -37,13 +38,17 @@ import com.katami.app.ui.catalog.NodeDetailViewModel
 import com.katami.app.ui.catalog.NodeEditorScreen
 import com.katami.app.ui.catalog.NodeEditorViewModel
 import com.katami.app.ui.components.ArchiveNavigation
+import com.katami.app.ui.components.ArchiveTab
 import com.katami.app.ui.components.BootScreen
 import com.katami.app.ui.components.Scanlines
 import com.katami.app.ui.components.TerminalBackdrop
 import com.katami.app.ui.logs.LogEditorScreen
 import com.katami.app.ui.logs.LogEditorViewModel
+import com.katami.app.ui.timeline.TimelineScreen
+import com.katami.app.ui.timeline.TimelineViewModel
 
-private const val Catalog = "catalog"
+private val Catalog = ArchiveTab.CATALOG.route
+private val Timeline = ArchiveTab.TIMELINE.route
 private const val Detail = "item/{id}"
 private const val Editor = "editor/{id}"
 private const val LogEditor = "item/{id}/log/new"
@@ -59,10 +64,21 @@ fun KatamiApp(container: AppContainer) {
 
     val navController = rememberNavController()
     val destination by navController.currentBackStackEntryAsState()
+    val selectedTab = ArchiveTab.entries.firstOrNull { it.route == destination?.destination?.route }
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
-            if (destination?.destination?.route == Catalog) ArchiveNavigation()
+            if (selectedTab != null) {
+                ArchiveNavigation(selectedTab) { tab ->
+                    if (tab != selectedTab) {
+                        navController.navigate(tab.route) {
+                            popUpTo(Catalog) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    }
+                }
+            }
         }
     ) { insets ->
         Box(Modifier.fillMaxSize()) {
@@ -83,6 +99,14 @@ fun KatamiApp(container: AppContainer) {
                         onOpen = { navController.navigate("item/$it") { launchSingleTop = true } }
                     )
                 }
+                composable(Timeline) {
+                    val model = viewModel<TimelineViewModel> { TimelineViewModel(container.nodes) }
+                    val state by model.state.collectAsStateWithLifecycle()
+                    TimelineScreen(
+                        state = state,
+                        onOpen = { navController.navigate("item/$it") { launchSingleTop = true } }
+                    )
+                }
                 composable(Detail, arguments = listOf(navArgument(Id) { type = NavType.LongType })) { entry ->
                     val id = checkNotNull(entry.arguments).getLong(Id)
                     val model = viewModel<NodeDetailViewModel> {
@@ -93,12 +117,16 @@ fun KatamiApp(container: AppContainer) {
                     val state by model.state.collectAsStateWithLifecycle()
                     val records by model.records.collectAsStateWithLifecycle()
                     val playback by model.playback.collectAsStateWithLifecycle()
+                    val backToTimeline = remember(entry) {
+                        navController.previousBackStackEntry?.destination?.route == Timeline
+                    }
                     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { model.stopPlayback() }
                     NodeDetailScreen(
                         id = id,
                         state = state,
                         records = records,
                         playback = playback,
+                        backToTimeline = backToTimeline,
                         onBack = { navController.popBackStack() },
                         onEdit = { navController.navigate("editor/$id") { launchSingleTop = true } },
                         onAddLog = { navController.navigate("item/$id/log/new") { launchSingleTop = true } },
