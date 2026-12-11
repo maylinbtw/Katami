@@ -14,6 +14,8 @@ class VoiceStorage(context: Context) {
 
     fun createDraft(): File = createFileIn(drafts)
 
+    fun createImportedRecording(): File = createFileIn(recordings)
+
     fun findDraft(uri: String): File? = findFile(uri, drafts)
 
     fun findRecording(uri: String): File? = findFile(uri, recordings)

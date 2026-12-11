@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -28,29 +27,29 @@ import androidx.compose.ui.unit.dp
 import com.katami.app.R
 import com.katami.app.data.local.entity.Log
 import com.katami.app.data.local.entity.Node
+import com.katami.app.data.local.entity.Person
 import com.katami.app.ui.components.ActionGlyph
-import com.katami.app.ui.components.ItemPhoto
 import com.katami.app.ui.components.NodeListItem
 import com.katami.app.ui.components.TerminalAction
 import com.katami.app.ui.components.TerminalWindow
 import com.katami.app.ui.logs.LogCard
 
 @Composable
-fun CatalogScreen(state: LoadState<List<Node>>, onAdd: () -> Unit, onOpen: (Long) -> Unit) {
+fun CatalogScreen(state: LoadState<List<Node>>, onAdd: () -> Unit, onTransfer: () -> Unit, onOpen: (Long) -> Unit) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         when (state) {
             LoadState.Loading -> StatusText(R.string.loading, Modifier.align(Alignment.Center))
             LoadState.Failed -> StatusText(R.string.catalog_error, Modifier.align(Alignment.Center))
             is LoadState.Data -> {
-                if (state.value.isEmpty()) EmptyCatalog(onAdd)
-                else PopulatedCatalog(state.value, onAdd, onOpen)
+                if (state.value.isEmpty()) EmptyCatalog(onAdd, onTransfer)
+                else PopulatedCatalog(state.value, onAdd, onTransfer, onOpen)
             }
         }
     }
 }
 
 @Composable
-private fun EmptyCatalog(onAdd: () -> Unit) {
+private fun EmptyCatalog(onAdd: () -> Unit, onTransfer: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Column(
         Modifier.widthIn(max = 600.dp).fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)
@@ -93,11 +92,15 @@ private fun EmptyCatalog(onAdd: () -> Unit) {
                 AddItemAction(R.string.add_item, onAdd, Modifier.fillMaxWidth())
             }
         }
+        TerminalAction(
+            stringResource(R.string.transfer_title), onTransfer,
+            Modifier.fillMaxWidth().padding(top = 16.dp)
+        )
     }
 }
 
 @Composable
-private fun PopulatedCatalog(nodes: List<Node>, onAdd: () -> Unit, onOpen: (Long) -> Unit) {
+private fun PopulatedCatalog(nodes: List<Node>, onAdd: () -> Unit, onTransfer: () -> Unit, onOpen: (Long) -> Unit) {
     Column(
         Modifier.widthIn(max = 600.dp).fillMaxSize().padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -117,6 +120,7 @@ private fun PopulatedCatalog(nodes: List<Node>, onAdd: () -> Unit, onOpen: (Long
             }
         }
         AddItemAction(R.string.new_item, onAdd, Modifier.fillMaxWidth())
+        TerminalAction(stringResource(R.string.transfer_title), onTransfer, Modifier.fillMaxWidth())
     }
 }
 
@@ -126,10 +130,15 @@ fun NodeDetailScreen(
     state: LoadState<Node?>,
     records: LoadState<List<Log>>,
     playback: LogPlaybackState,
-    backToTimeline: Boolean,
+    @StringRes backLabel: Int,
+    people: List<Person>,
+    photo: @Composable (Node) -> Unit,
+    ownership: @Composable (Node) -> Unit,
     onBack: () -> Unit,
     onEdit: () -> Unit,
     onAddLog: () -> Unit,
+    onInterview: () -> Unit,
+    onExportCard: () -> Unit,
     onPlayback: (Log) -> Unit
 ) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
@@ -156,9 +165,11 @@ fun NodeDetailScreen(
                     } else {
                         item {
                             Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                                photo(node)
                                 NodeContents(node)
                             }
                         }
+                        item { ownership(node) }
                         item {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 ScreenHeading(stringResource(R.string.item_logs))
@@ -168,6 +179,12 @@ fun NodeDetailScreen(
                                     Modifier.fillMaxWidth(),
                                     primary = true,
                                     glyph = ActionGlyph.ADD
+                                )
+                                TerminalAction(
+                                    stringResource(R.string.interview_start),
+                                    onInterview,
+                                    Modifier.fillMaxWidth(),
+                                    glyph = ActionGlyph.NEXT
                                 )
                             }
                         }
@@ -179,6 +196,7 @@ fun NodeDetailScreen(
                                 items(records.value, key = { it.id }) { log ->
                                     LogCard(
                                         log = log,
+                                        narrator = people.firstOrNull { it.id == log.personId }?.name,
                                         playing = playback.activeId == log.id,
                                         playbackFailed = playback.failedId == log.id,
                                         onPlayback = { onPlayback(log) }
@@ -186,12 +204,13 @@ fun NodeDetailScreen(
                                 }
                             }
                         }
+                        item { TerminalAction(stringResource(R.string.transfer_export_item), onExportCard, Modifier.fillMaxWidth()) }
                     }
                 }
             }
             item {
                 TerminalAction(
-                    stringResource(if (backToTimeline) R.string.back_to_timeline else R.string.back_to_catalog),
+                    stringResource(backLabel),
                     onBack,
                     Modifier.fillMaxWidth()
                 )
@@ -203,7 +222,6 @@ fun NodeDetailScreen(
 @Composable
 private fun NodeContents(node: Node) {
     val colors = MaterialTheme.colorScheme
-    ItemPhoto(node.photoUri, Modifier.fillMaxWidth().aspectRatio(1.45f))
     Column(
         Modifier.fillMaxWidth().background(colors.surface.copy(alpha = 0.68f)).padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)

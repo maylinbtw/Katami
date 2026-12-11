@@ -194,11 +194,11 @@ internal fun TerminalWindowHeader(
     }
 }
 
-internal enum class ArchiveTab(@StringRes val title: Int, val route: String, val enabled: Boolean = true) {
+internal enum class ArchiveTab(@param:StringRes val title: Int, val route: String, val enabled: Boolean = true) {
     CATALOG(R.string.nav_catalog, "catalog"),
     TIMELINE(R.string.nav_timeline, "timeline"),
-    FAMILY(R.string.nav_family, "family", enabled = false),
-    SEARCH(R.string.nav_search, "search", enabled = false)
+    FAMILY(R.string.nav_family, "family"),
+    SEARCH(R.string.nav_search, "search")
 }
 
 @Composable

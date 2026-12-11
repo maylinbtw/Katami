@@ -22,7 +22,7 @@ import java.util.Date
 import java.util.Locale
 
 @Composable
-fun LogCard(log: Log, playing: Boolean, playbackFailed: Boolean, onPlayback: () -> Unit) {
+fun LogCard(log: Log, playing: Boolean, playbackFailed: Boolean, onPlayback: () -> Unit, narrator: String? = null) {
     val colors = MaterialTheme.colorScheme
     val locale = LocalConfiguration.current.locales[0] ?: Locale.getDefault()
     val date = remember(log.createdAt, locale) {
@@ -34,6 +34,8 @@ fun LogCard(log: Log, playing: Boolean, playbackFailed: Boolean, onPlayback: () 
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Text(date, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+        narrator?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = colors.primary) }
+        log.question?.let { Text(it, style = MaterialTheme.typography.titleLarge) }
         if (log.text.isNotBlank()) {
             Text(log.text, style = MaterialTheme.typography.bodyMedium, color = colors.onSurface)
         }

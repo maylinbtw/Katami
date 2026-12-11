@@ -9,6 +9,12 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface NodeDao {
+    @Query("SELECT * FROM nodes ORDER BY id")
+    suspend fun all(): List<Node>
+
+    @Query("DELETE FROM nodes")
+    suspend fun clear()
+
     @Query("SELECT * FROM nodes ORDER BY createdAt DESC, id DESC")
     fun observeAll(): Flow<List<Node>>
 

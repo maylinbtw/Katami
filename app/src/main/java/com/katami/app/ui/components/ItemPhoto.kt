@@ -1,12 +1,6 @@
 package com.katami.app.ui.components
 
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.graphics.ImageDecoder
-import android.graphics.Matrix
-import android.media.ExifInterface
-import android.net.Uri
-import android.os.Build
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -28,20 +22,28 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import com.katami.app.R
+import com.katami.app.data.photo.decodePhoto
 import java.io.File
-import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 @Composable
-fun ItemPhoto(uri: String?, modifier: Modifier = Modifier, thumbnail: Boolean = false) {
+fun ItemPhoto(
+    uri: String?,
+    modifier: Modifier = Modifier,
+    thumbnail: Boolean = false,
+    overlay: @Composable ((Int, Int) -> Unit)? = null
+) {
     val colors = MaterialTheme.colorScheme
     val target = if (thumbnail) 256 else 1440
     val preview by key(uri, target) {
         produceState<PhotoPreview>(if (uri == null) PhotoPreview.Empty else PhotoPreview.Loading) {
             if (uri != null) {
-                val bitmap = withContext(Dispatchers.IO) { decodePhoto(uri, target) }
+                val bitmap = withContext(Dispatchers.IO) {
+                    uri.toUri().path?.let { decodePhoto(File(it), target) }
+                }
                 value = if (bitmap == null) PhotoPreview.Unavailable else PhotoPreview.Ready(bitmap)
             }
         }
@@ -80,6 +82,7 @@ fun ItemPhoto(uri: String?, modifier: Modifier = Modifier, thumbnail: Boolean = 
                     }
                 }
             }
+            overlay?.invoke(photo.width, photo.height)
         } else {
             if (!thumbnail) {
                 Text(
@@ -116,57 +119,4 @@ private sealed interface PhotoPreview {
     data object Loading : PhotoPreview
     data object Unavailable : PhotoPreview
     data class Ready(val bitmap: Bitmap) : PhotoPreview
-}
-
-private fun decodePhoto(uri: String, target: Int): Bitmap? {
-    val path = Uri.parse(uri).path ?: return null
-    val file = File(path)
-    return try {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            ImageDecoder.decodeBitmap(ImageDecoder.createSource(file)) { decoder, info, _ ->
-                decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
-                val longest = maxOf(info.size.width, info.size.height)
-                decoder.setTargetSampleSize(((longest - 1) / target + 1).coerceAtLeast(1))
-            }
-        } else {
-            decodeLegacyPhoto(file, target)
-        }
-    } catch (_: IOException) {
-        null
-    } catch (_: IllegalArgumentException) {
-        null
-    }
-}
-
-private fun decodeLegacyPhoto(file: File, target: Int): Bitmap? {
-    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-    BitmapFactory.decodeFile(file.path, bounds)
-    var sampleSize = 1
-    while (maxOf(bounds.outWidth, bounds.outHeight) / sampleSize > target) sampleSize *= 2
-    val options = BitmapFactory.Options().apply { inSampleSize = sampleSize }
-    val photo = BitmapFactory.decodeFile(file.path, options) ?: return null
-    val orientation = try {
-        ExifInterface(file.path).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
-    } catch (_: IOException) {
-        return photo
-    }
-    val matrix = Matrix().apply {
-        when (orientation) {
-            ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> setScale(-1f, 1f)
-            ExifInterface.ORIENTATION_ROTATE_180 -> setRotate(180f)
-            ExifInterface.ORIENTATION_FLIP_VERTICAL -> setScale(1f, -1f)
-            ExifInterface.ORIENTATION_TRANSPOSE -> {
-                setRotate(90f)
-                postScale(-1f, 1f)
-            }
-            ExifInterface.ORIENTATION_ROTATE_90 -> setRotate(90f)
-            ExifInterface.ORIENTATION_TRANSVERSE -> {
-                setRotate(-90f)
-                postScale(-1f, 1f)
-            }
-            ExifInterface.ORIENTATION_ROTATE_270 -> setRotate(-90f)
-        }
-    }
-    return if (matrix.isIdentity) photo
-    else Bitmap.createBitmap(photo, 0, 0, photo.width, photo.height, matrix, true)
 }

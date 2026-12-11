@@ -61,6 +61,8 @@ class CatalogViewModelTest {
     }
 
     private class ReadOnlyDao(private val catalog: Flow<List<Node>>) : NodeDao {
+        override suspend fun all(): List<Node> = error("Unused in catalog tests")
+        override suspend fun clear(): Unit = error("Unused in catalog tests")
         override fun observeAll() = catalog
         override fun observe(id: Long): Flow<Node?> = error("Unexpected call")
         override suspend fun find(id: Long): Node? = error("Unexpected call")

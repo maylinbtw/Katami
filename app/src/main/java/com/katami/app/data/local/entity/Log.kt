@@ -13,9 +13,15 @@ import androidx.room.PrimaryKey
             parentColumns = ["id"],
             childColumns = ["nodeId"],
             onDelete = ForeignKey.CASCADE
+        ),
+        ForeignKey(
+            entity = Person::class,
+            parentColumns = ["id"],
+            childColumns = ["personId"],
+            onDelete = ForeignKey.SET_NULL
         )
     ],
-    indices = [Index("nodeId")]
+    indices = [Index("nodeId"), Index("personId")]
 )
 data class Log(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,

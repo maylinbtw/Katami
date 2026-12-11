@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.katami.app.data.audio.VoiceStorage
 import com.katami.app.data.local.entity.Node
 import com.katami.app.data.photo.PhotoStorage
 import com.katami.app.data.repository.NodeRepository
@@ -17,12 +18,14 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Calendar
 
-enum class EditorError { TITLE, YEAR, PHOTO, CAMERA, SAVE }
+enum class EditorError { TITLE, YEAR, OWNER_YEAR, PHOTO, CAMERA, SAVE, REPLACE_MARKED_PHOTO }
 
 data class NodeEditorState(
     val title: String = "",
     val year: String = "",
     val origin: String = "",
+    val ownerId: Long? = null,
+    val ownerFrom: String = "",
     val photoUri: String? = null,
     val loading: Boolean = true,
     val loadFailed: Boolean = false,
@@ -37,6 +40,7 @@ data class NodeEditorState(
 class NodeEditorViewModel(
     private val repository: NodeRepository,
     private val photos: PhotoStorage,
+    private val voices: VoiceStorage,
     private val savedState: SavedStateHandle,
     private val id: Long
 ) : ViewModel() {
@@ -55,6 +59,8 @@ class NodeEditorViewModel(
                         title = savedState["title"] ?: original?.title.orEmpty(),
                         year = savedState["year"] ?: original?.year?.toString().orEmpty(),
                         origin = savedState["origin"] ?: original?.origin.orEmpty(),
+                        ownerId = savedState["ownerId"],
+                        ownerFrom = savedState["ownerFrom"] ?: "",
                         photoUri = draftPhoto ?: original?.photoUri,
                         loading = false
                     )
@@ -80,6 +86,16 @@ class NodeEditorViewModel(
     fun setOrigin(value: String) {
         savedState["origin"] = value
         _state.update { it.copy(origin = value) }
+    }
+
+    fun setOwner(ownerId: Long?) {
+        savedState["ownerId"] = ownerId
+        _state.update { it.copy(ownerId = ownerId, error = it.error.takeUnless { it == EditorError.OWNER_YEAR }) }
+    }
+
+    fun setOwnerFrom(value: String) {
+        savedState["ownerFrom"] = value
+        _state.update { it.copy(ownerFrom = value, error = it.error.takeUnless { it == EditorError.OWNER_YEAR }) }
     }
 
     fun pickPhoto(uri: Uri?) {
@@ -140,7 +156,11 @@ class NodeEditorViewModel(
         }
     }
 
-    fun save() {
+    fun cancelPhotoReplacement() {
+        _state.update { it.copy(error = it.error.takeUnless { error -> error == EditorError.REPLACE_MARKED_PHOTO }) }
+    }
+
+    fun save(discardMarks: Boolean = false) {
         val current = state.value
         if (!current.canEdit || current.photoBusy) return
 
@@ -148,9 +168,12 @@ class NodeEditorViewModel(
         val yearInput = current.year.trim()
         val year = yearInput.toIntOrNull()
         val thisYear = Calendar.getInstance().get(Calendar.YEAR)
+        val ownerId = current.ownerId.takeIf { id == 0L }
+        val ownerYear = current.ownerFrom.trim().ifBlank { yearInput }.toIntOrNull()
         val validationError = when {
             title.isEmpty() -> EditorError.TITLE
             yearInput.isNotEmpty() && (year == null || year !in 1..thisYear) -> EditorError.YEAR
+            ownerId != null && (ownerYear == null || ownerYear !in 1..thisYear) -> EditorError.OWNER_YEAR
             else -> null
         }
         if (validationError != null) {
@@ -173,7 +196,23 @@ class NodeEditorViewModel(
                 var archivedPhoto: String? = null
                 val savedId = try {
                     archivedPhoto = draft?.let { photos.archiveDraft(it) }
-                    repository.save(node.copy(photoUri = archivedPhoto ?: node.photoUri))
+                    val item = node.copy(photoUri = archivedPhoto ?: node.photoUri)
+                    when {
+                        id != 0L && draft != null -> {
+                            val recordings = repository.replacePhoto(item, discardMarks)
+                            if (recordings == null) {
+                                archivedPhoto?.let(photos::discardPhoto)
+                                _state.update { it.copy(saving = false, error = EditorError.REPLACE_MARKED_PHOTO) }
+                                return@withContext
+                            }
+                            withContext(Dispatchers.IO) {
+                                recordings.forEach { voices.findRecording(it)?.delete() }
+                            }
+                            id
+                        }
+                        ownerId != null -> repository.addWithOwner(item, ownerId, checkNotNull(ownerYear))
+                        else -> repository.save(item)
+                    }
                 } catch (_: Exception) {
                     archivedPhoto?.let(photos::discardPhoto)
                     _state.update { it.copy(saving = false, error = EditorError.SAVE) }

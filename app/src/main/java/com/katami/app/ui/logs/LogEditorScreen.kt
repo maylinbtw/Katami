@@ -6,6 +6,7 @@ import android.text.format.DateUtils
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -35,7 +36,17 @@ import com.katami.app.ui.components.ActionGlyph
 import com.katami.app.ui.components.TerminalAction
 
 @Composable
-fun LogEditorScreen(state: LogEditorState, model: LogEditorViewModel, onBack: () -> Unit) {
+fun LogEditorScreen(
+    state: LogEditorState,
+    model: LogEditorViewModel,
+    onBack: () -> Unit,
+    @StringRes title: Int = R.string.new_log_title,
+    @StringRes label: Int = R.string.log_text,
+    @StringRes saveLabel: Int = R.string.save_log,
+    @StringRes emptyError: Int = R.string.log_empty_error,
+    introduction: @Composable () -> Unit = {},
+    extraActions: @Composable () -> Unit = {}
+) {
     val context = LocalContext.current
     val microphone = Manifest.permission.RECORD_AUDIO
     val permission = rememberLauncherForActivityResult(
@@ -64,7 +75,7 @@ fun LogEditorScreen(state: LogEditorState, model: LogEditorViewModel, onBack: ()
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                ScreenHeading(stringResource(R.string.new_log_title), modifier = Modifier.weight(1f))
+                ScreenHeading(stringResource(title), modifier = Modifier.weight(1f))
                 TerminalAction(
                     stringResource(R.string.back),
                     onBack,
@@ -77,10 +88,14 @@ fun LogEditorScreen(state: LogEditorState, model: LogEditorViewModel, onBack: ()
                 state,
                 model,
                 onRecord,
-                Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
+                Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+                label,
+                emptyError,
+                introduction
             )
+            extraActions()
             TerminalAction(
-                stringResource(if (state.saving) R.string.saving_item else R.string.save_log),
+                stringResource(if (state.saving) R.string.saving_item else saveLabel),
                 model::save,
                 Modifier.fillMaxWidth(),
                 enabled = state.canEdit && !state.recording,
@@ -96,16 +111,20 @@ private fun LogEditorFields(
     state: LogEditorState,
     model: LogEditorViewModel,
     onRecord: () -> Unit,
-    modifier: Modifier
+    modifier: Modifier,
+    @StringRes label: Int,
+    @StringRes emptyError: Int,
+    introduction: @Composable () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        introduction()
         TextField(
             value = state.text,
             onValueChange = model::setText,
             modifier = Modifier.fillMaxWidth(),
             enabled = state.canEdit,
-            label = { Text(stringResource(R.string.log_text), style = MaterialTheme.typography.labelMedium) },
+            label = { Text(stringResource(label), style = MaterialTheme.typography.labelMedium) },
             textStyle = MaterialTheme.typography.bodyMedium,
             minLines = 4,
             maxLines = 8,
@@ -156,7 +175,7 @@ private fun LogEditorFields(
             LogEditorError.RECORD -> R.string.voice_record_error
             LogEditorError.MISSING_VOICE -> R.string.voice_draft_missing
             LogEditorError.PLAY -> R.string.voice_play_error
-            LogEditorError.EMPTY -> R.string.log_empty_error
+            LogEditorError.EMPTY -> emptyError
             LogEditorError.SAVE -> R.string.log_save_error
             null -> null
         }

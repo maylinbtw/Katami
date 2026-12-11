@@ -19,8 +19,10 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
@@ -34,12 +36,38 @@ import com.katami.app.R
 import com.katami.app.ui.components.ActionGlyph
 import com.katami.app.ui.components.ItemPhoto
 import com.katami.app.ui.components.TerminalAction
+import com.katami.app.ui.components.ArchiveField
+import com.katami.app.ui.family.FamilyViewModel
+import com.katami.app.ui.family.PersonSelection
 
 @Composable
-fun NodeEditorScreen(editing: Boolean, state: NodeEditorState, model: NodeEditorViewModel, onBack: () -> Unit) {
+internal fun NodeEditorScreen(
+    editing: Boolean,
+    state: NodeEditorState,
+    model: NodeEditorViewModel,
+    family: FamilyViewModel,
+    onBack: () -> Unit
+) {
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia(), model::pickPhoto)
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture(), model::cameraResult)
     BackHandler(enabled = state.saving) {}
+    if (state.error == EditorError.REPLACE_MARKED_PHOTO) {
+        AlertDialog(
+            onDismissRequest = model::cancelPhotoReplacement,
+            title = { Text(stringResource(R.string.mark_replace_photo)) },
+            text = { Text(stringResource(R.string.mark_replace_notice)) },
+            confirmButton = {
+                TextButton(onClick = { model.save(discardMarks = true) }) {
+                    Text(stringResource(R.string.archive_save))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = model::cancelPhotoReplacement) {
+                    Text(stringResource(R.string.archive_cancel))
+                }
+            }
+        )
+    }
     Box(Modifier.fillMaxSize().imePadding(), contentAlignment = Alignment.TopCenter) {
         Column(
             Modifier.widthIn(max = 600.dp).fillMaxSize().padding(horizontal = 20.dp, vertical = 14.dp),
@@ -69,6 +97,8 @@ fun NodeEditorScreen(editing: Boolean, state: NodeEditorState, model: NodeEditor
                     EditorFields(
                         state,
                         model,
+                        editing,
+                        family,
                         modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
                         onPick = {
                             try {
@@ -93,7 +123,7 @@ fun NodeEditorScreen(editing: Boolean, state: NodeEditorState, model: NodeEditor
                     )
                     TerminalAction(
                         stringResource(if (state.saving) R.string.saving_item else R.string.save_item),
-                        model::save,
+                        { model.save() },
                         Modifier.fillMaxWidth(),
                         enabled = state.canEdit && !state.photoBusy,
                         primary = true,
@@ -109,6 +139,8 @@ fun NodeEditorScreen(editing: Boolean, state: NodeEditorState, model: NodeEditor
 private fun EditorFields(
     state: NodeEditorState,
     model: NodeEditorViewModel,
+    editing: Boolean,
+    family: FamilyViewModel,
     modifier: Modifier,
     onPick: () -> Unit,
     onCamera: () -> Unit
@@ -150,6 +182,13 @@ private fun EditorFields(
             enabled = state.canEdit,
             multiline = true
         )
+        if (!editing) {
+            PersonSelection(stringResource(R.string.owner_first), family, state.ownerId, model::setOwner)
+            if (state.ownerId != null) {
+                ArchiveField(stringResource(R.string.owner_from), state.ownerFrom, model::setOwnerFrom, number = true)
+            }
+            if (error == EditorError.OWNER_YEAR) ErrorText(R.string.owner_invalid_years)
+        }
         if (error == EditorError.SAVE) ErrorText(R.string.save_error)
     }
 }

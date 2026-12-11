@@ -8,6 +8,12 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface LogDao {
+    @Query("SELECT * FROM logs ORDER BY id")
+    suspend fun all(): List<Log>
+
+    @Query("SELECT * FROM logs ORDER BY createdAt DESC, id DESC")
+    fun observeAll(): Flow<List<Log>>
+
     @Query("SELECT * FROM logs WHERE nodeId = :nodeId ORDER BY createdAt DESC, id DESC")
     fun observeForNode(nodeId: Long): Flow<List<Log>>
 

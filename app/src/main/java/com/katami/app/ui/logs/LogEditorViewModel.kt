@@ -24,8 +24,11 @@ import kotlinx.coroutines.withContext
 
 enum class LogEditorError { MICROPHONE, RECORD, MISSING_VOICE, PLAY, EMPTY, SAVE }
 
+data class LogContent(val text: String, val voiceUri: String?, val personId: Long?)
+
 data class LogEditorState(
     val text: String = "",
+    val personId: Long? = null,
     val hasVoice: Boolean = false,
     val recording: Boolean = false,
     val elapsedSeconds: Long = 0,
@@ -38,19 +41,31 @@ data class LogEditorState(
 }
 
 class LogEditorViewModel(
-    private val logs: LogRepository,
     private val voices: VoiceStorage,
     private val recorder: VoiceRecorder,
     private val player: VoicePlayer,
     private val savedState: SavedStateHandle,
-    private val nodeId: Long
+    private val requireVoiceAndText: Boolean = false,
+    private val persist: suspend (LogContent) -> Unit
 ) : ViewModel() {
+    constructor(
+        logs: LogRepository,
+        voices: VoiceStorage,
+        recorder: VoiceRecorder,
+        player: VoicePlayer,
+        savedState: SavedStateHandle,
+        nodeId: Long
+    ) : this(voices, recorder, player, savedState, persist = { content ->
+        logs.add(Log(nodeId = nodeId, personId = content.personId, text = content.text, voiceUri = content.voiceUri))
+    })
+
     private var draft = savedState.get<String>("voiceUri")?.let(voices::findDraft)
     private var capture: File? = null
     private var timer: Job? = null
     private val _state = MutableStateFlow(
         LogEditorState(
             text = savedState["text"] ?: "",
+            personId = savedState["personId"],
             hasVoice = draft != null,
             saved = savedState["saved"] ?: false,
             error = LogEditorError.MISSING_VOICE.takeIf {
@@ -65,6 +80,11 @@ class LogEditorViewModel(
         _state.update {
             it.copy(text = text, error = it.error.takeUnless { error -> error == LogEditorError.EMPTY })
         }
+    }
+
+    fun setNarrator(id: Long?) {
+        savedState["personId"] = id
+        _state.update { it.copy(personId = id) }
     }
 
     fun microphoneResult(granted: Boolean) {
@@ -167,7 +187,7 @@ class LogEditorViewModel(
             _state.update { it.copy(error = LogEditorError.MISSING_VOICE) }
             return
         }
-        if (text.isEmpty() && voice == null) {
+        if (if (requireVoiceAndText) text.isEmpty() || voice == null else text.isEmpty() && voice == null) {
             _state.update { it.copy(error = LogEditorError.EMPTY) }
             return
         }
@@ -179,7 +199,7 @@ class LogEditorViewModel(
                 var recordingUri: String? = null
                 try {
                     recordingUri = voice?.let { voices.archive(it) }
-                    logs.add(Log(nodeId = nodeId, text = text, voiceUri = recordingUri))
+                    persist(LogContent(text, recordingUri, current.personId))
                 } catch (_: Exception) {
                     withContext(Dispatchers.IO) {
                         recordingUri?.let(voices::findRecording)?.delete()

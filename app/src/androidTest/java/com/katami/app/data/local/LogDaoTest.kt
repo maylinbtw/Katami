@@ -45,13 +45,13 @@ class LogDaoTest {
                 )
                 legacy.execSQL(
                     "INSERT INTO nodes (id, title, year, origin, photoUri, createdAt) VALUES (?, ?, ?, ?, ?, ?)",
-                    arrayOf(existing.id, existing.title, existing.year, existing.origin, existing.photoUri, existing.createdAt)
+                    arrayOf<Any?>(existing.id, existing.title, existing.year, existing.origin, existing.photoUri, existing.createdAt)
                 )
                 legacy.version = 1
             }
 
             val database = Room.databaseBuilder(context, AppDatabase::class.java, name)
-                .addMigrations(AppDatabase.MIGRATION_1_2)
+                .addMigrations(*AppDatabase.migrations)
                 .build()
             try {
                 assertEquals(existing, database.nodes().find(existing.id))

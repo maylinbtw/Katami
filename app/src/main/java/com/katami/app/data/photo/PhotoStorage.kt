@@ -37,9 +37,7 @@ class PhotoStorage(private val context: Context) {
             file.outputStream().use { output -> stream.copyTo(output) }
         }
 
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeFile(file.path, bounds)
-        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) throw IOException("Invalid image")
+        verifyPhoto(file)
     }
 
     suspend fun archiveDraft(uri: String): String = withContext(Dispatchers.IO) {
@@ -57,6 +55,24 @@ class PhotoStorage(private val context: Context) {
 
     fun discardDraft(uri: String) = discard(uri, drafts)
     fun discardPhoto(uri: String) = discard(uri, photos)
+
+    fun findPhoto(uri: String): File? {
+        val parsed = Uri.parse(uri)
+        if (parsed.scheme != "file") return null
+        val path = parsed.path ?: return null
+        return File(path).takeIf { it.parentFile == photos && it.isFile && it.length() > 0 }
+    }
+
+    fun createImportedPhoto(): File {
+        if (!photos.isDirectory && !photos.mkdirs() && !photos.isDirectory) throw IOException("Photo directory")
+        return File.createTempFile("import-", ".image", photos)
+    }
+
+    fun verifyPhoto(file: File) {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(file.path, bounds)
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) throw IOException("Invalid image")
+    }
 
     private fun discard(uri: String, directory: File) {
         val path = Uri.parse(uri).path ?: return
