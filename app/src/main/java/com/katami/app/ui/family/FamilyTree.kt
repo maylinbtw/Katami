@@ -8,14 +8,13 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,7 +32,6 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -41,77 +39,16 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.katami.app.R
-import com.katami.app.data.local.entity.Person
 import com.katami.app.data.local.entity.PersonLink
 import kotlin.math.roundToInt
 
-internal fun familyPositions(people: List<Person>, links: List<PersonLink>): Map<Long, Pair<Float, Int>> {
-    val root = people.firstOrNull { it.isMe } ?: return emptyMap()
-    val generations = mutableMapOf<Long, Int>()
-    val available = people.map(Person::id).toSet()
-    val adjacency = mutableMapOf<Long, MutableList<Pair<Long, Int>>>()
-    for (link in links) {
-        if (link.personId !in available || link.relatedPersonId !in available) continue
-        val step = if (link.type == PersonLink.PARENT) 1 else 0
-        adjacency.getOrPut(link.personId) { mutableListOf() }.add(link.relatedPersonId to step)
-        adjacency.getOrPut(link.relatedPersonId) { mutableListOf() }.add(link.personId to -step)
-    }
-    for (start in listOf(root) + people) {
-        if (start.id in generations) continue
-        generations[start.id] = 0
-        val pending = ArrayDeque(listOf(start.id))
-        while (pending.isNotEmpty()) {
-            val current = pending.removeFirst()
-            for ((neighbor, step) in adjacency[current].orEmpty()) {
-                if (neighbor in generations) continue
-                generations[neighbor] = generations.getValue(current) + step
-                pending.addLast(neighbor)
-            }
-        }
-    }
-
-    val parents = links.filter { it.type == PersonLink.PARENT }.groupBy({ it.relatedPersonId }, { it.personId })
-    val spouses = links.filter { it.type == PersonLink.SPOUSE }
-        .flatMap { listOf(it.personId to it.relatedPersonId, it.relatedPersonId to it.personId) }.toMap()
-    val positions = mutableMapOf<Long, Pair<Float, Int>>()
-    for ((generation, row) in people.groupBy { generations.getValue(it.id) }.toSortedMap()) {
-        val peopleById = row.associateBy(Person::id)
-        val sorted = row.sortedWith(compareBy<Person> {
-            parents[it.id].orEmpty().mapNotNull { parent -> positions[parent]?.first }.average().let { x ->
-                if (x.isNaN()) 0.0 else x
-            }
-        }.thenBy {
-            when (it.gender) { MALE -> 0; FEMALE -> 2; else -> 1 }
-        })
-        val placed = mutableSetOf<Long>()
-        val families = linkedMapOf<Float, MutableList<Person>>()
-        for (person in sorted) {
-            if (!placed.add(person.id)) continue
-            val partner = spouses[person.id]?.let(peopleById::get)
-            val pair = listOfNotNull(person, partner)
-            if (partner != null) placed.add(partner.id)
-            val parentPositions = pair.flatMap { parents[it.id].orEmpty() }.distinct()
-                .mapNotNull { positions[it]?.first }
-            val center = if (parentPositions.isEmpty()) 0f else parentPositions.average().toFloat()
-            families.getOrPut(center) { mutableListOf() }.addAll(pair)
-        }
-        val columns = mutableMapOf<Long, Float>()
-        var next = Float.NEGATIVE_INFINITY
-        for ((center, group) in families.toSortedMap()) {
-            val start = maxOf(next, center - (group.size - 1) / 2f)
-            group.forEachIndexed { index, person -> columns[person.id] = start + index }
-            next = start + group.size
-        }
-        val rootOffset = columns[root.id] ?: 0f
-        for ((id, column) in columns) {
-            positions[id] = column - rootOffset to generation
-        }
-    }
-    return positions
-}
+private val ColumnStep = 106.dp
+private val RowStep = 88.dp
+private val CellWidth = 80.dp
+private val CellHeight = 46.dp
+private val AddButtonSize = 24.dp
 
 @Composable
 internal fun FamilyTree(
@@ -122,132 +59,130 @@ internal fun FamilyTree(
     onAddParent: (Long, String?) -> Unit
 ) {
     val positions = remember(archive.people, archive.links) { familyPositions(archive.people, archive.links) }
+    val parentLinks = remember(archive.links) { archive.links.filter { it.type == PersonLink.PARENT } }
+    val parentsByChild = remember(parentLinks) {
+        parentLinks.groupBy(PersonLink::relatedPersonId) { it.personId }
+    }
+    val branches = remember(positions, parentsByChild) {
+        parentBranches(positions, parentsByChild)
+    }
     val root = archive.people.firstOrNull { it.isMe }
-    var viewport by remember { mutableStateOf(IntSize.Zero) }
-    var pan by remember { mutableStateOf(Offset.Zero) }
-    var zoom by remember { mutableFloatStateOf(1f) }
+    val rootParents = root?.let { parentsByChild[it.id] }.orEmpty()
+    val showParentSlots = rootParents.isEmpty()
     val colors = MaterialTheme.colorScheme
     val density = LocalDensity.current
-    val columnStep = with(density) { 106.dp.toPx() }
-    val rowStep = with(density) { 106.dp.toPx() }
-    val halfCell = with(density) { 23.dp.toPx() }
-    val center = Offset(viewport.width / 2f, viewport.height * 0.56f)
-    fun anchor(column: Float, row: Int) = center + pan + Offset(column * columnStep, row * rowStep) * zoom
-    val parentCount = archive.links.count { it.type == PersonLink.PARENT && it.relatedPersonId == root?.id }
-    val knownGenders = archive.links.filter { it.type == PersonLink.PARENT && it.relatedPersonId == root?.id }
-        .mapNotNull { link -> archive.people.firstOrNull { it.id == link.personId }?.gender }
-    val slots = when {
-        root == null -> listOf(MALE, FEMALE)
-        parentCount >= 2 -> emptyList()
-        parentCount == 0 -> listOf(MALE, FEMALE)
-        MALE in knownGenders -> listOf(FEMALE)
-        else -> listOf(MALE)
-    }
-    val generations = positions.values.map { it.second }.distinct().sorted().ifEmpty { listOf(-1, 0) }
-    Box(
+    var pan by remember { mutableStateOf(Offset.Zero) }
+    var zoomMultiplier by remember { mutableFloatStateOf(1f) }
+
+    BoxWithConstraints(
         Modifier.fillMaxWidth().height(350.dp).background(colors.surface.copy(alpha = 0.7f))
             .border(1.dp, colors.outline).clipToBounds()
-            .onSizeChanged { viewport = it }
-            .pointerInput(Unit) {
-                detectTransformGestures { centroid, drag, scale, _ ->
-                    val updated = (zoom * scale).coerceIn(0.55f, 2.4f)
-                    val pivot = Offset(size.width / 2f, size.height * 0.56f) + pan
-                    pan += drag + (centroid - pivot) * (1f - updated / zoom)
-                    zoom = updated
-                }
-            }
     ) {
-        Canvas(Modifier.fillMaxSize()) {
-            val stroke = 1.dp.toPx()
-            val join = halfCell * zoom
-            val partners = archive.links.filter { it.type == PersonLink.SPOUSE }
-            for (link in partners) {
-                val (firstColumn, firstRow) = positions[link.personId] ?: continue
-                val (secondColumn, secondRow) = positions[link.relatedPersonId] ?: continue
-                val first = anchor(firstColumn, firstRow)
-                val second = anchor(secondColumn, secondRow)
-                val left = if (first.x <= second.x) first else second
-                val right = if (first.x <= second.x) second else first
-                val wire = Path().apply {
-                    moveTo(left.x + join, left.y)
-                    quadraticTo((left.x + right.x) / 2, left.y - join, right.x - join, right.y)
+        val columnStep = with(density) { ColumnStep.toPx() }
+        val rowStep = with(density) { RowStep.toPx() }
+        val halfHeight = with(density) { CellHeight.toPx() / 2f }
+        val halfWidth = with(density) { CellWidth.toPx() / 2f }
+        val addButton = with(density) { AddButtonSize.toPx() }
+        val padding = with(density) { 12.dp.toPx() }
+        val width = with(density) { maxWidth.toPx() }
+        val height = with(density) { maxHeight.toPx() }
+        val bounds = positions.values.toMutableList()
+        if (showParentSlots) bounds.addAll(listOf(-0.5f to -1, 0.5f to -1))
+        if (root == null) bounds.add(0f to 0)
+        val leftEdge = bounds.minOf { it.first } * columnStep - halfWidth
+        val rightEdge = bounds.maxOf { it.first } * columnStep + halfWidth + addButton
+        val topEdge = bounds.minOf { it.second } * rowStep - halfHeight
+        val bottomEdge = bounds.maxOf { it.second } * rowStep + halfHeight
+        val fit = minOf(
+            (width - 2 * padding) / (rightEdge - leftEdge),
+            (height - 2 * padding) / (bottomEdge - topEdge),
+            1f
+        ).coerceAtLeast(0.55f)
+        val center = Offset(
+            (width - (leftEdge + rightEdge) * fit) / 2f,
+            (height - (topEdge + bottomEdge) * fit) / 2f
+        )
+        val zoom = fit * zoomMultiplier
+        fun anchor(column: Float, row: Int) = center + pan + Offset(column * columnStep, row * rowStep) * zoom
+        fun anchor(position: Pair<Float, Int>) = anchor(position.first, position.second)
+        Box(
+            Modifier.fillMaxSize().pointerInput(center, fit) {
+                detectTransformGestures { centroid, drag, scale, _ ->
+                    val oldZoom = fit * zoomMultiplier
+                    val newZoom = (oldZoom * scale).coerceIn(0.55f, 2.4f)
+                    pan += drag + (centroid - center - pan) * (1f - newZoom / oldZoom)
+                    zoomMultiplier = newZoom / fit
                 }
-                drawPath(wire, colors.secondary, style = Stroke(stroke))
             }
-            val incoming = archive.links.filter { it.type == PersonLink.PARENT }.groupBy { it.relatedPersonId }
-            for ((childId, parents) in incoming) {
-                val (childColumn, childRow) = positions[childId] ?: continue
-                val locations = parents.mapNotNull { positions[it.personId] }.map { (x, y) -> anchor(x, y) }
-                if (locations.isEmpty()) continue
-                val child = anchor(childColumn, childRow)
-                val start = Offset(locations.map { it.x }.average().toFloat(), locations.first().y + join)
-                val middle = (start.y + child.y - join) / 2f
-                val wire = Path().apply {
-                    locations.forEach {
-                        moveTo(it.x, it.y + join)
-                        lineTo(it.x, start.y + join * 0.25f)
-                        lineTo(start.x, start.y + join * 0.25f)
+        ) {
+            Canvas(Modifier.fillMaxSize()) {
+                val stroke = 1.dp.toPx()
+                val join = halfHeight * zoom
+                for (link in archive.links) {
+                    if (link.type != PersonLink.SPOUSE) continue
+                    val first = positions[link.personId]?.let { anchor(it) } ?: continue
+                    val second = positions[link.relatedPersonId]?.let { anchor(it) } ?: continue
+                    val (left, right) = if (first.x <= second.x) first to second else second to first
+                    val wire = Path().apply {
+                        moveTo(left.x + halfWidth * zoom, left.y)
+                        quadraticTo((left.x + right.x) / 2, left.y - join, right.x - halfWidth * zoom, right.y)
                     }
-                    moveTo(start.x, start.y + join * 0.25f)
-                    lineTo(start.x, middle)
-                    lineTo(child.x, middle)
-                    lineTo(child.x, child.y - join)
+                    drawPath(wire, colors.secondary, style = Stroke(stroke))
                 }
-                drawPath(wire, colors.secondary, style = Stroke(stroke))
+                for (branch in branches) {
+                    val parents = branch.parents.map { anchor(it) }
+                    val children = branch.children.map { anchor(it) }
+                    val bottom = parents.first().y + join
+                    val top = children.first().y - join
+                    val rail = bottom + (top - bottom) * branch.height
+                    val ends = parents + children
+                    drawLine(colors.secondary, Offset(ends.minOf { it.x }, rail), Offset(ends.maxOf { it.x }, rail), stroke)
+                    for (parent in parents) drawLine(colors.secondary, Offset(parent.x, bottom), Offset(parent.x, rail), stroke)
+                    for (child in children) drawLine(colors.secondary, Offset(child.x, rail), Offset(child.x, top), stroke)
+                }
+                if (showParentSlots) {
+                    val child = anchor(0f, 0)
+                    for (column in listOf(-0.5f, 0.5f)) {
+                        val parent = anchor(column, -1)
+                        drawLine(colors.outline, parent + Offset(0f, join), child - Offset(0f, join), stroke)
+                    }
+                }
             }
-            for (gender in slots) {
-                val parent = anchor(if (gender == MALE) -0.5f else 0.5f, -1)
-                val child = anchor(0f, 0)
-                drawLine(colors.outline, parent + Offset(0f, join), child - Offset(0f, join), stroke)
+            for (person in archive.people) {
+                val position = positions[person.id] ?: continue
+                val parents = parentsByChild[person.id].orEmpty()
+                val addParent = if (parents.size < 2 && !(person.isMe && showParentSlots)) {
+                    {
+                        val gender = if (person.isMe) {
+                            when (archive.people.firstOrNull { it.id in parents }?.gender) {
+                                MALE -> FEMALE
+                                FEMALE -> MALE
+                                else -> null
+                            }
+                        } else null
+                        onAddParent(person.id, gender)
+                    }
+                } else null
+                TreeCell(
+                    anchor(position), zoom, person.name, selected == person.id || selected == null && person.isMe,
+                    onClick = { onSelect(person.id) },
+                    onMenu = { onMenu(person.id) },
+                    onAddParent = addParent
+                )
+            }
+            if (root == null) TreeCell(anchor(0f, 0), zoom, stringResource(R.string.family_me), selected = true)
+            if (showParentSlots) {
+                for (gender in listOf(MALE, FEMALE)) {
+                    val description = stringResource(if (gender == MALE) R.string.family_father else R.string.family_mother)
+                    TreeCell(
+                        anchor(if (gender == MALE) -0.5f else 0.5f, -1), zoom,
+                        stringResource(R.string.family_plus), selected = false,
+                        description = description,
+                        onClick = root?.let { { onAddParent(it.id, gender) } }
+                    )
+                }
             }
         }
-        generations.forEachIndexed { index, generation ->
-            val rowCenter = anchor(0f, generation).y
-            Text(
-                romanGeneration(index + 1),
-                Modifier.absoluteOffset { IntOffset(8.dp.roundToPx(), (rowCenter - 8.dp.toPx()).roundToInt()) },
-                style = MaterialTheme.typography.labelSmall,
-                color = colors.onSurfaceVariant
-            )
-        }
-        val counts = remember(archive.ownerships) {
-            archive.ownerships.groupBy { it.personId }.mapValues { (_, rows) -> rows.map { it.nodeId }.distinct().size }
-        }
-        val hasParents = remember(archive.links) {
-            archive.links.filter { it.type == PersonLink.PARENT }.map(PersonLink::relatedPersonId).toSet()
-        }
-        for (person in archive.people) {
-            val (column, row) = positions[person.id] ?: continue
-            val label = kinship(person, archive.people, archive.links)?.label()
-            TreeCell(anchor(column, row), zoom, person.name.take(1).uppercase(), person.name, label, counts[person.id] ?: 0,
-                selected == person.id || selected == null && person.isMe,
-                onClick = { onSelect(person.id) }, onMenu = { onMenu(person.id) },
-                onAddParent = if (!person.isMe && person.id !in hasParents) {
-                    { onAddParent(person.id, null) }
-                } else null)
-        }
-        if (root == null) {
-            val me = stringResource(R.string.family_me)
-            TreeCell(anchor(0f, 0), zoom, me.take(1).uppercase(), me, null, null, true)
-        }
-        for (gender in slots) {
-            val label = stringResource(if (gender == MALE) R.string.family_father else R.string.family_mother)
-            TreeCell(anchor(if (gender == MALE) -0.5f else 0.5f, -1), zoom, stringResource(R.string.family_plus),
-                label, null, null, false, onClick = root?.let { { onAddParent(it.id, gender) } })
-        }
-    }
-}
-
-private val romanDigits = listOf(
-    1000 to "M", 900 to "CM", 500 to "D", 400 to "CD", 100 to "C", 90 to "XC",
-    50 to "L", 40 to "XL", 10 to "X", 9 to "IX", 5 to "V", 4 to "IV", 1 to "I"
-)
-
-private fun romanGeneration(number: Int): String = buildString {
-    var remaining = number
-    for ((value, digit) in romanDigits) {
-        repeat(remaining / value) { append(digit) }
-        remaining %= value
     }
 }
 
@@ -256,61 +191,49 @@ private fun romanGeneration(number: Int): String = buildString {
 private fun TreeCell(
     anchor: Offset,
     zoom: Float,
-    initial: String,
     name: String,
-    relation: String?,
-    count: Int?,
     selected: Boolean,
+    description: String? = null,
     onClick: (() -> Unit)? = null,
     onMenu: (() -> Unit)? = null,
     onAddParent: (() -> Unit)? = null
 ) {
-    val density = LocalDensity.current
     val colors = MaterialTheme.colorScheme
-    val halfWidth = with(density) { 50.dp.toPx() }
-    val halfSquare = with(density) { 23.dp.toPx() }
-    Column(
+    val touch = if (onClick == null) Modifier else Modifier.combinedClickable(onClick = onClick, onLongClick = onMenu)
+    Box(
         Modifier.absoluteOffset {
-            IntOffset((anchor.x - halfWidth * zoom).roundToInt(), (anchor.y - halfSquare * zoom).roundToInt())
-        }.width(100.dp).graphicsLayer {
-            scaleX = zoom
-            scaleY = zoom
-            transformOrigin = TransformOrigin(0f, 0f)
-        },
-        horizontalAlignment = Alignment.CenterHorizontally
+            IntOffset(
+                (anchor.x - CellWidth.toPx() * zoom / 2f).roundToInt(),
+                (anchor.y - CellHeight.toPx() * zoom / 2f).roundToInt()
+            )
+        }.size(if (onAddParent == null) CellWidth else ColumnStep, CellHeight)
+            .graphicsLayer {
+                scaleX = zoom
+                scaleY = zoom
+                transformOrigin = TransformOrigin(0f, 0f)
+            }
     ) {
-        val touch = if (onClick == null) Modifier else Modifier.combinedClickable(onClick = onClick, onLongClick = onMenu)
-        Box(Modifier.fillMaxWidth().height(46.dp)) {
+        Box(
+            Modifier.size(CellWidth, CellHeight)
+                .background(if (selected) colors.primaryContainer else colors.surface)
+                .border(if (selected) 2.dp else 1.dp, if (selected) colors.primary else colors.outline)
+                .then(touch).then(if (description == null) Modifier else Modifier.semantics { contentDescription = description }),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(name, Modifier.padding(horizontal = 5.dp), color = colors.primary,
+                textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.labelMedium)
+        }
+        if (onAddParent != null) {
+            val addLabel = stringResource(R.string.family_add_parent)
             Box(
-                Modifier.align(Alignment.Center).size(46.dp)
-                    .background(if (selected) colors.primaryContainer else colors.surface)
-                    .border(if (selected) 2.dp else 1.dp, if (selected) colors.primary else colors.outline)
-                    .then(touch).semantics { contentDescription = name },
+                Modifier.align(Alignment.TopEnd).size(AddButtonSize)
+                    .background(colors.surface).border(1.dp, colors.outline).clickable(onClick = onAddParent)
+                    .semantics { contentDescription = addLabel },
                 contentAlignment = Alignment.Center
             ) {
-                Text(initial, style = MaterialTheme.typography.bodyLarge, color = colors.primary)
+                Text(stringResource(R.string.family_plus), color = colors.primary)
             }
-            if (onAddParent != null) {
-                val description = stringResource(R.string.family_add_parent)
-                Box(
-                    Modifier.align(Alignment.TopEnd).padding(end = 3.dp).size(24.dp)
-                        .background(colors.surface).border(1.dp, colors.outline).clickable(onClick = onAddParent)
-                        .semantics { contentDescription = description },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(stringResource(R.string.family_plus), color = colors.primary)
-                }
-            }
-        }
-        Text(name, Modifier.fillMaxWidth().padding(top = 3.dp), textAlign = TextAlign.Center,
-            maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelMedium)
-        relation?.let {
-            Text(it, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
-        }
-        if (count != null) {
-            Text(stringResource(R.string.family_item_count, count), style = MaterialTheme.typography.labelSmall,
-                color = colors.onSurfaceVariant)
         }
     }
 }
