@@ -1,0 +1,124 @@
+<mxfile host="Electron" agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) draw.io/29.3.6 Chrome/140.0.7339.249 Electron/38.8.0 Safari/537.36" version="29.3.6">
+  <diagram name="Use Case — Katami" id="0">
+    <mxGraphModel dx="918" dy="565" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1500" pageHeight="1500" background="#ffffff" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="11" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#000000;strokeWidth=2;fontFamily=Times New Roman;fontColor=#000000;fontSize=13;fontStyle=1;verticalAlign=top;align=center;" value="Katami" vertex="1">
+          <mxGeometry height="1420" width="1080" x="21" y="8" as="geometry" />
+        </mxCell>
+        <mxCell id="actor" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;shadow=0;fillColor=#d0cee2;strokeColor=#56517e;fontFamily=Times New Roman;fontColor=#000000;fontSize=12;" value="Пользователь" vertex="1">
+          <mxGeometry height="100" width="53" x="62" y="690" as="geometry" />
+        </mxCell>
+        <mxCell id="uc1" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;fontFamily=Times New Roman;fontColor=#000000;fontSize=11;align=center;verticalAlign=middle;" value="Просмотр каталога предметов" vertex="1">
+          <mxGeometry height="60" width="250" x="144" y="57" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" edge="1" parent="1" source="actor" style="edgeStyle=none;html=1;strokeColor=#000000;strokeWidth=1.5;endArrow=none;startArrow=none;fontFamily=Times New Roman;fontColor=#000000;" target="uc1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc2" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;fontFamily=Times New Roman;fontColor=#000000;fontSize=11;align=center;verticalAlign=middle;" value="Добавление предмета (node)" vertex="1">
+          <mxGeometry height="60" width="250" x="248" y="147" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" edge="1" parent="1" source="actor" style="edgeStyle=none;html=1;strokeColor=#000000;strokeWidth=1.5;endArrow=none;startArrow=none;fontFamily=Times New Roman;fontColor=#000000;" target="uc2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc3" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;fontFamily=Times New Roman;fontColor=#000000;fontSize=11;align=center;verticalAlign=middle;" value="Просмотр карточки предмета" vertex="1">
+          <mxGeometry height="60" width="250" x="353" y="235" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" edge="1" parent="1" source="actor" style="edgeStyle=none;html=1;strokeColor=#000000;strokeWidth=1.5;endArrow=none;startArrow=none;fontFamily=Times New Roman;fontColor=#000000;entryX=0.183;entryY=0.895;entryDx=0;entryDy=0;entryPerimeter=0;" target="uc3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc4" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;fontFamily=Times New Roman;fontColor=#000000;fontSize=11;align=center;verticalAlign=middle;" value="Добавление историй (logs) текстом и голосом" vertex="1">
+          <mxGeometry height="60" width="250" x="362" y="328" as="geometry" />
+        </mxCell>
+        <mxCell id="e4" edge="1" parent="1" source="actor" style="edgeStyle=none;html=1;strokeColor=#000000;strokeWidth=1.5;endArrow=none;startArrow=none;fontFamily=Times New Roman;fontColor=#000000;entryX=0;entryY=1;entryDx=0;entryDy=0;" target="uc4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc5" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;fontFamily=Times New Roman;fontColor=#000000;fontSize=11;align=center;verticalAlign=middle;" value="Запись истории в режиме интервью (interview)" vertex="1">
+          <mxGeometry height="60" width="250" x="412" y="413" as="geometry" />
+        </mxCell>
+        <mxCell id="e5" edge="1" parent="1" source="actor" style="edgeStyle=none;html=1;strokeColor=#000000;strokeWidth=1.5;endArrow=none;startArrow=none;fontFamily=Times New Roman;fontColor=#000000;" target="uc5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc6" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;fontFamily=Times New Roman;fontColor=#000000;fontSize=11;align=center;verticalAlign=middle;" value="Постановка голосовых меток (mark) на фотографии" vertex="1">
+          <mxGeometry height="60" width="250" x="381" y="550" as="geometry" />
+        </mxCell>
+        <mxCell id="e6" edge="1" parent="1" source="actor" style="edgeStyle=none;html=1;strokeColor=#000000;strokeWidth=1.5;endArrow=none;startArrow=none;fontFamily=Times New Roman;fontColor=#000000;" target="uc6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc7" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;fontFamily=Times New Roman;fontColor=#000000;fontSize=11;align=center;verticalAlign=middle;" value="Ведение цепочки владельцев предмета (chain)" vertex="1">
+          <mxGeometry height="60" width="250" x="325" y="652" as="geometry" />
+        </mxCell>
+        <mxCell id="e7" edge="1" parent="1" source="actor" style="edgeStyle=none;html=1;strokeColor=#000000;strokeWidth=1.5;endArrow=none;startArrow=none;fontFamily=Times New Roman;fontColor=#000000;" target="uc7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc8" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;fontFamily=Times New Roman;fontColor=#000000;fontSize=11;align=center;verticalAlign=middle;" value="Ведение списка людей и родственных связей" vertex="1">
+          <mxGeometry height="60" width="250" x="280" y="725" as="geometry" />
+        </mxCell>
+        <mxCell id="e8" edge="1" parent="1" source="actor" style="edgeStyle=none;html=1;strokeColor=#000000;strokeWidth=1.5;endArrow=none;startArrow=none;fontFamily=Times New Roman;fontColor=#000000;" target="uc8">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc9" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;fontFamily=Times New Roman;fontColor=#000000;fontSize=11;align=center;verticalAlign=middle;" value="Просмотр временной шкалы (Layers)" vertex="1">
+          <mxGeometry height="60" width="250" x="298" y="817" as="geometry" />
+        </mxCell>
+        <mxCell id="e9" edge="1" parent="1" source="actor" style="edgeStyle=none;html=1;strokeColor=#000000;strokeWidth=1.5;endArrow=none;startArrow=none;fontFamily=Times New Roman;fontColor=#000000;" target="uc9">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc10" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;fontFamily=Times New Roman;fontColor=#000000;fontSize=11;align=center;verticalAlign=middle;" value="Поиск и фильтрация предметов" vertex="1">
+          <mxGeometry height="60" width="250" x="327" y="933" as="geometry" />
+        </mxCell>
+        <mxCell id="e10" edge="1" parent="1" source="actor" style="edgeStyle=none;html=1;strokeColor=#000000;strokeWidth=1.5;endArrow=none;startArrow=none;fontFamily=Times New Roman;fontColor=#000000;" target="uc10">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc12" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;fontFamily=Times New Roman;fontColor=#000000;fontSize=11;align=center;verticalAlign=middle;" value="Создание резервной копии и восстановление" vertex="1">
+          <mxGeometry height="60" width="250" x="325" y="1059" as="geometry" />
+        </mxCell>
+        <mxCell id="e12" edge="1" parent="1" source="actor" style="edgeStyle=none;html=1;strokeColor=#000000;strokeWidth=1.5;endArrow=none;startArrow=none;fontFamily=Times New Roman;fontColor=#000000;" target="uc12">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc13" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;fontFamily=Times New Roman;fontColor=#000000;fontSize=11;align=center;verticalAlign=middle;" value="Экспорт каталога в PDF (dump)" vertex="1">
+          <mxGeometry height="60" width="250" x="293" y="1196" as="geometry" />
+        </mxCell>
+        <mxCell id="e13" edge="1" parent="1" source="actor" style="edgeStyle=none;html=1;strokeColor=#000000;strokeWidth=1.5;endArrow=none;startArrow=none;fontFamily=Times New Roman;fontColor=#000000;" target="uc13">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="uc14" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;fontFamily=Times New Roman;fontColor=#000000;fontSize=11;align=center;verticalAlign=middle;" value="Редактирование и удаление данных" vertex="1">
+          <mxGeometry height="60" width="250" x="148" y="1298" as="geometry" />
+        </mxCell>
+        <mxCell id="e14" edge="1" parent="1" source="actor" style="edgeStyle=none;html=1;strokeColor=#000000;strokeWidth=1.5;endArrow=none;startArrow=none;fontFamily=Times New Roman;fontColor=#000000;" target="uc14">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s_photo" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;fontFamily=Times New Roman;fontColor=#000000;fontSize=11;align=center;verticalAlign=middle;" value="Выбор фотографии из галереи или съёмка камерой" vertex="1">
+          <mxGeometry height="60" width="250" x="730" y="155" as="geometry" />
+        </mxCell>
+        <mxCell id="s_play" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;fontFamily=Times New Roman;fontColor=#000000;fontSize=11;align=center;verticalAlign=middle;" value="Воспроизведение голосовой записи" vertex="1">
+          <mxGeometry height="60" width="250" x="730" y="250" as="geometry" />
+        </mxCell>
+        <mxCell id="s_rec" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;fontFamily=Times New Roman;fontColor=#000000;fontSize=11;align=center;verticalAlign=middle;" value="Запись голосового рассказа" vertex="1">
+          <mxGeometry height="60" width="250" x="730" y="440" as="geometry" />
+        </mxCell>
+        <mxCell id="s_tree" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;fontFamily=Times New Roman;fontColor=#000000;fontSize=11;align=center;verticalAlign=middle;" value="Просмотр семейного древа (network)" vertex="1">
+          <mxGeometry height="60" width="250" x="730" y="725" as="geometry" />
+        </mxCell>
+        <mxCell id="s_cloud" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;fontFamily=Times New Roman;fontColor=#000000;fontSize=11;align=center;verticalAlign=middle;" value="Выгрузка и загрузка копии в облачное хранилище" vertex="1">
+          <mxGeometry height="60" width="250" x="730" y="1105" as="geometry" />
+        </mxCell>
+        <mxCell id="i1" edge="1" parent="1" source="uc2" style="edgeStyle=none;html=1;strokeColor=#000000;strokeWidth=1.5;dashed=1;dashPattern=8 4;endArrow=open;endFill=0;startArrow=none;fontFamily=Times New Roman;fontColor=#000000;fontSize=10;fontStyle=2;align=center;labelBackgroundColor=#ffffff;" target="s_photo" value="include">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="x1" edge="1" parent="1" source="uc3" style="edgeStyle=none;html=1;strokeColor=#000000;strokeWidth=1.5;dashed=1;dashPattern=8 4;endArrow=none;endFill=0;startArrow=open;startFill=0;fontFamily=Times New Roman;fontColor=#000000;fontSize=10;fontStyle=2;align=center;labelBackgroundColor=#ffffff;" target="s_play" value="extend">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="i3" edge="1" parent="1" source="uc5" style="edgeStyle=none;html=1;strokeColor=#000000;strokeWidth=1.5;dashed=1;dashPattern=8 4;endArrow=open;endFill=0;startArrow=none;fontFamily=Times New Roman;fontColor=#000000;fontSize=10;fontStyle=2;align=center;labelBackgroundColor=#ffffff;" target="s_rec" value="include">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="x2" edge="1" parent="1" source="uc8" style="edgeStyle=none;html=1;strokeColor=#000000;strokeWidth=1.5;dashed=1;dashPattern=8 4;endArrow=none;endFill=0;startArrow=open;startFill=0;fontFamily=Times New Roman;fontColor=#000000;fontSize=10;fontStyle=2;align=center;labelBackgroundColor=#ffffff;" target="s_tree" value="extend">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="x3" edge="1" parent="1" source="uc12" style="edgeStyle=none;html=1;strokeColor=#000000;strokeWidth=1.5;dashed=1;dashPattern=8 4;endArrow=none;endFill=0;startArrow=open;startFill=0;fontFamily=Times New Roman;fontColor=#000000;fontSize=10;fontStyle=2;align=center;labelBackgroundColor=#ffffff;" target="s_cloud" value="extend">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
